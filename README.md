@@ -22,11 +22,13 @@ Zustand · custom SVG charts (crisp dark theme).
   `XE_API_KEY` server env var). Wire that into a new `src/lib/xe.ts` if adopted.
 
 ## Live spot overlay (free-tier FX API)
-- `src/lib/fx.ts` (server-only) fetches mid-market rates from the free,
-  keyless ExchangeRate-API open endpoint (`open.er-api.com/v6/latest/USD`,
-  refreshed ~daily by the provider), falling back to Frankfurter (ECB
-  reference rates) when needed. If `FX_API_KEY` is set in the server env,
-  the keyed ExchangeRate-API v6 endpoint is used instead.
+- `src/lib/fx.ts` (server-only) fetches tick-level mid-market prints from
+  Yahoo Finance's chart endpoint (unofficial, no key — the closest
+  legitimate proxy to Google Finance's display; Google has no public API
+  and its terms prohibit scraping), falling back to the free ExchangeRate-API
+  open endpoint (`open.er-api.com/v6/latest/USD`, refreshed ~daily), then
+  Frankfurter (ECB reference rates). If `FX_API_KEY` is set in the server
+  env, the keyed ExchangeRate-API v6 endpoint is used instead of the open one.
 - `src/lib/rates.ts` (`getRates()`) merges the overlay onto the BNM payload:
   **spot** follows the live mid-rate, bid/ask re-derive from each pair's
   spread, and the daily 24h/7d changes/dates are preserved. Pages and
