@@ -21,13 +21,21 @@ const fmtForeign = (n: number) =>
   });
 
 /**
- * Money-changer calculator: converts between MYR and a foreign currency at
- * the board's buy/sell rates. Buying foreign uses the sell rate (ask);
- * handing foreign over uses the buy rate (bid) — the spread is the cost of
- * the round trip, shown explicitly.
+ * Money-changer calculator: converts between MYR and the currency selected
+ * outside this component (board / pair page) at the board's buy/sell rates.
+ * Buying foreign uses the sell rate (ask); handing foreign over uses the
+ * buy rate (bid) — the spread is the cost of the round trip, shown
+ * explicitly. Direction is flipped with the ⇄ swap button; there is no
+ * in-converter currency selector by design.
  */
-export default function CurrencyConverter({ rates }: { rates: Rate[] }) {
-  const [code, setCode] = useState(rates[0].code);
+export default function CurrencyConverter({
+  rates,
+  code,
+}: {
+  rates: Rate[];
+  /** Pair code selected outside (e.g. 'SGDMYR'); falls back to first rate. */
+  code?: string;
+}) {
   const [direction, setDirection] = useState<'toForeign' | 'toMyr'>('toForeign');
   const [amount, setAmount] = useState('1000');
 
@@ -52,35 +60,19 @@ export default function CurrencyConverter({ rates }: { rates: Rate[] }) {
     return { amt, result, cost, costPct };
   }, [amount, direction, q]);
 
-  const dirBtn = (active: boolean) =>
-    `rounded-full px-3 py-1.5 text-[13px] font-semibold transition ${
-      active
-        ? 'bg-highlightbg text-highlightink'
-        : 'text-muted hover:text-ink'
-    }`;
-
   const swap = () =>
     setDirection((d) => (d === 'toForeign' ? 'toMyr' : 'toForeign'));
 
   return (
     <div className="rounded-2xl border border-line bg-surface px-5 py-5">
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h3 className="text-[18px] font-bold tracking-tight text-ink">
-            Currency converter
-          </h3>
-          <p className="mt-0.5 text-[13px] text-muted">
-            Converts at the board buy/sell rates below — no fees added.
-          </p>
-        </div>
-        <div className="flex items-center gap-1 rounded-full border border-line p-1">
-          <button onClick={() => setDirection('toForeign')} className={dirBtn(direction === 'toForeign')}>
-            MYR → {foreign}
-          </button>
-          <button onClick={() => setDirection('toMyr')} className={dirBtn(direction === 'toMyr')}>
-            {foreign} → MYR
-          </button>
-        </div>
+      <div className="mb-4">
+        <h3 className="text-[18px] font-bold tracking-tight text-ink">
+          Currency converter — {foreign} · {currencyName(foreign)}
+        </h3>
+        <p className="mt-0.5 text-[13px] text-muted">
+          Converts at the board buy/sell rates below — no fees added. Use ⇄ to
+          switch direction.
+        </p>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[1fr_auto_1fr] lg:items-center">
@@ -96,17 +88,6 @@ export default function CurrencyConverter({ rates }: { rates: Rate[] }) {
             onChange={(e) => setAmount(e.target.value)}
             className="mt-1.5 w-full rounded-xl border border-line bg-surface2 px-3.5 py-2.5 font-mono text-[17px] tabular-nums text-ink outline-none transition focus:border-linestrong"
           />
-          <select
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            className="mt-2 w-full appearance-none rounded-xl border border-line bg-surface2 px-3.5 py-2.5 font-sans text-[14px] font-semibold text-ink outline-none transition focus:border-linestrong"
-          >
-            {rates.map((r) => (
-              <option key={r.code} value={r.code} className="bg-surface">
-                {foreignCodeOf(r.code)} — {currencyName(foreignCodeOf(r.code))}
-              </option>
-            ))}
-          </select>
         </div>
 
         <button

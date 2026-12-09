@@ -13,7 +13,7 @@ import {
   rateDp,
 } from '@/lib/pairs';
 import BoardTable from '@/components/BoardTable';
-import CurrencyConverter from '@/components/CurrencyConverter';
+import ConverterSection from '@/components/ConverterSection';
 import FeaturedChart from '@/components/FeaturedChart';
 import Ticker from '@/components/Ticker';
 import NextPublication from '@/components/NextPublication';
@@ -118,9 +118,9 @@ async function HomeContent() {
           </div>
         </section>
 
-        {/* Converter */}
+        {/* Converter — follows the board selection below */}
         <section id="converter" className="mt-8 scroll-mt-20">
-          <CurrencyConverter rates={data.rates} />
+          <ConverterSection rates={data.rates} />
         </section>
 
         {/* Rate board */}

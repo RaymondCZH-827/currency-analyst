@@ -103,7 +103,7 @@ async function PairContent({
       </div>
 
       <div className="mt-6">
-        <CurrencyConverter rates={data.rates} />
+        <CurrencyConverter rates={data.rates} code={def.code} />
       </div>
 
       <div className="mt-6 rounded-2xl border border-line bg-surface px-4 py-5 sm:px-6">
