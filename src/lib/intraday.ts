@@ -30,6 +30,7 @@ async function fetchYahoo(
   const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=${range}&interval=${interval}&includePrePost=false`;
   const res = await fetch(url, {
     headers: { 'User-Agent': 'Mozilla/5.0 CurrencyAnalyst/0.1' },
+    signal: AbortSignal.timeout(8_000),
   });
   if (!res.ok) throw new Error(`Yahoo HTTP ${res.status}`);
   const json = await res.json();

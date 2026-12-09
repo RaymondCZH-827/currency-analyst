@@ -80,6 +80,12 @@ async function fetchBNMRates(): Promise<InternalPayload> {
   {
     const res = await fetch(BNM_EXR00_URL, {
       headers: { 'User-Agent': 'CurrencyAnalyst/0.1 (BNM EXR00 sync)' },
+      // Bound the 16 MB download: without a timeout a slow/hung BNM server
+      // stalls the caller until Next.js aborts the `use cache` entry after
+      // ~54s (fatal during prerendering). Aborting at 15s instead throws
+      // here, where getBNMRates()/getPairHistory() catch it and fall back
+      // to the verified snapshot.
+      signal: AbortSignal.timeout(15_000),
     });
     if (!res.ok) throw new Error(`BNM EXR00 HTTP ${res.status}`);
     const text = await res.text();

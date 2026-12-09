@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getBNMRates, getPairHistory } from '@/lib/bnm';
@@ -6,11 +7,30 @@ import { PAIRS, fmt, fmtPct, pairByCode } from '@/lib/pairs';
 import PairChart from '@/components/PairChart';
 import DailyCloseChart from '@/components/DailyCloseChart';
 
-export function generateStaticParams() {
-  return PAIRS.map((p) => ({ pair: p.code }));
+// No generateStaticParams on purpose (see analyst/[pair]/page.tsx): it made
+// the build prerender every pair, executing the BNM + Yahoo `use cache`
+// fetches at build time. Awaiting `params` inside <Suspense> gates those
+// fetches behind the request instead; the build ships only the shell.
+
+export default function PairPage({
+  params,
+}: {
+  params: Promise<{ pair: string }>;
+}) {
+  return (
+    <Suspense
+      fallback={
+        <main className="mx-auto max-w-[1240px] px-4 pb-16 pt-8 sm:px-6">
+          <div className="py-16 text-center text-faint">Loading pair…</div>
+        </main>
+      }
+    >
+      <PairContent params={params} />
+    </Suspense>
+  );
 }
 
-export default async function PairPage({
+async function PairContent({
   params,
 }: {
   params: Promise<{ pair: string }>;
@@ -19,9 +39,11 @@ export default async function PairPage({
   const def = pairByCode(pair);
   if (!def) notFound();
 
-  const data = await getBNMRates();
-  const hist = await getPairHistory(def.code);
-  const intraday = await getIntradaySeries(def.code);
+  const [data, hist, intraday] = await Promise.all([
+    getBNMRates(),
+    getPairHistory(def.code),
+    getIntradaySeries(def.code),
+  ]);
   const rate = data.rates.find((r) => r.code === def.code);
   if (!rate) notFound();
 

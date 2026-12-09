@@ -60,6 +60,7 @@ const fmtWhen = (ts: number) => {
 async function fetchFeed(def: FeedDef): Promise<NewsItem[]> {
   const res = await fetch(def.url, {
     headers: { 'User-Agent': 'CurrencyAnalyst/0.1 (central-bank RSS reader)' },
+    signal: AbortSignal.timeout(8_000),
   });
   if (!res.ok) throw new Error(`${def.bank} RSS HTTP ${res.status}`);
   const xml = await res.text();

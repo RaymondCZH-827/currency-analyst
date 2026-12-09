@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import Link from 'next/link';
+import { connection } from 'next/server';
 import { getBNMRates } from '@/lib/bnm';
 import { getAnalystData } from '@/lib/analystData';
 import { NEWS_ITEMS } from '@/lib/news';
@@ -9,7 +10,26 @@ import PairsTable from '@/components/PairsTable';
 import Ticker from '@/components/Ticker';
 import NextPublication from '@/components/NextPublication';
 
-export default async function Home() {
+// Rendered at request time behind <Suspense>: `connection()` is runtime
+// data, so it stops prerendering at this boundary and the BNM `use cache`
+// fetch below runs on request (cached ~1h) instead of during `next build`,
+// where a slow 16 MB download used to fail the build after ~54s.
+export default function Home() {
+  return (
+    <Suspense
+      fallback={
+        <main className="mx-auto max-w-[1240px] px-4 py-16 text-center text-faint sm:px-6">
+          Loading latest BNM rates…
+        </main>
+      }
+    >
+      <HomeContent />
+    </Suspense>
+  );
+}
+
+async function HomeContent() {
+  await connection();
   const data = await getBNMRates();
   const analyst = await getAnalystData();
   const usd = data.rates[0];
