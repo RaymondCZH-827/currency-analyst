@@ -78,3 +78,4 @@ npm start
 ## Later (needs provider credentials from you)
 A licensed intraday feed (Twelve Data etc.) replacing the unofficial Yahoo
 endpoint.
+# currency-analyst
