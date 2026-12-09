@@ -1,7 +1,24 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState, useSyncExternalStore } from 'react';
 import { buildCalendar, type CalEvent, type NewsItem } from '@/lib/news';
+
+// The calendar is built relative to "today", so it must be client-only:
+// the server snapshot is empty (renders the loading placeholder, no
+// hydration mismatch) and the client snapshot builds it once per day.
+// useSyncExternalStore is the sanctioned replacement for a mount effect
+// that calls setState (react-hooks/set-state-in-effect).
+const EMPTY_CALENDAR: CalEvent[] = [];
+let calendarCache: { day: number; events: CalEvent[] } | null = null;
+function getCalendarSnapshot(): CalEvent[] {
+  const day = Math.floor(Date.now() / 86400000);
+  if (!calendarCache || calendarCache.day !== day) {
+    calendarCache = { day, events: buildCalendar(Date.now()) };
+  }
+  return calendarCache.events;
+}
+const getEmptyCalendar = () => EMPTY_CALENDAR;
+const emptySubscribe = () => () => {};
 
 const FILTERS = [
   { key: 'all', label: 'All' },
@@ -29,9 +46,7 @@ export default function NewsClient({
   live: boolean;
 }) {
   const [filter, setFilter] = useState<FilterKey>('all');
-  const [calendar, setCalendar] = useState<CalEvent[]>([]);
-
-  useEffect(() => setCalendar(buildCalendar(Date.now())), []);
+  const calendar = useSyncExternalStore(emptySubscribe, getCalendarSnapshot, getEmptyCalendar);
 
   const items = useMemo(() => {
     switch (filter) {
@@ -46,7 +61,7 @@ export default function NewsClient({
       default:
         return allItems.filter((n) => n.curs.includes(filter));
     }
-  }, [filter]);
+  }, [filter, allItems]);
 
   return (
     <div className="grid gap-8 lg:grid-cols-[1fr_380px]">

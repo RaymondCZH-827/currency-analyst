@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { fmt, fmtPct, type Rate } from '@/lib/pairs';
 
 const fmtMYR = (n: number) =>
@@ -22,10 +22,14 @@ export default function Simulator({ rates }: { rates: Rate[] }) {
   const rate = rates.find((r) => r.code === code) ?? rates[0];
   const foreign = rate.label.split(' ')[0];
 
-  useEffect(() => {
+  // Reset the entry price when the pair changes. Adjusting state during
+  // render (React's recommended prev-prop pattern) replaces an effect that
+  // called setState (react-hooks/set-state-in-effect).
+  const [prevCode, setPrevCode] = useState(code);
+  if (code !== prevCode) {
+    setPrevCode(code);
     setEntry(String(rate.spot));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [code]);
+  }
 
   const calc = useMemo(() => {
     const amt = parseFloat(amount) || 0;
@@ -215,7 +219,7 @@ export default function Simulator({ rates }: { rates: Rate[] }) {
           )}
           <p className="mt-4 text-[11px] leading-relaxed text-faint">
             Simulation only — assumes the full MYR amount converts at the entry rate,
-            ignores spreads, fees and slippage, and uses BNM's daily spot as the
+            ignores spreads, fees and slippage, and uses BNM&apos;s daily spot as the
             starting point. Not financial advice.
           </p>
         </div>

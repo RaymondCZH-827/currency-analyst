@@ -4,9 +4,21 @@
 // The path is a seeded illustrative series anchored to the official BNM spot;
 // timeframe + type switching and hover crosshair/tooltip are fully client-side.
 
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useId, useMemo, useState, useSyncExternalStore } from 'react';
 import { seededCandles, TF_POINTS, type Candle } from '@/lib/series';
 import { fmt } from '@/lib/pairs';
+
+// "Now" is client-only (server snapshot 0 renders empty time labels, no
+// hydration mismatch); useSyncExternalStore replaces a mount effect that
+// called setState (react-hooks/set-state-in-effect). The snapshot is
+// cached so getSnapshot returns a stable value across renders.
+let cachedNowMs = 0;
+function getNowSnapshot(): number {
+  if (!cachedNowMs) cachedNowMs = Date.now();
+  return cachedNowMs;
+}
+const getServerNow = () => 0;
+const emptySubscribe = () => () => {};
 
 const TFS = Object.keys(TF_POINTS);
 const W = 960;
@@ -55,8 +67,7 @@ export default function PairChart({
   const [tf, setTf] = useState('1D');
   const [type, setType] = useState<'line' | 'candles'>('line');
   const [hover, setHover] = useState<number | null>(null);
-  const [nowMs, setNowMs] = useState(0);
-  useEffect(() => setNowMs(Date.now()), []);
+  const nowMs = useSyncExternalStore(emptySubscribe, getNowSnapshot, getServerNow);
   const gid = useId().replace(/[:]/g, '');
 
   const points = TF_POINTS[tf];
