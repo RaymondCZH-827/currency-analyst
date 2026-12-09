@@ -4,7 +4,6 @@ import MytClock from './MytClock';
 
 const NAV = [
   { label: 'Exchange Board', href: '/' },
-  { label: 'Converter', href: '/#converter' },
   { label: 'Trends', href: '/analyst/USDMYR' },
   { label: 'Cost Explorer', href: '/simulator' },
   { label: 'News', href: '/news' },

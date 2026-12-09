@@ -54,8 +54,9 @@ npm start
 ```
 
 ## Routes
-- `/` — ticker tape (buy/sell), KPI cards, currency converter, exchange-rate
-  board, featured chart, trend summary, news preview.
+- `/` — ticker tape (buy/sell), KPI cards, exchange-rate board, featured
+  chart, trend summary, news preview. (The converter lives on the
+  per-currency page only — click Details on a board row.)
 - `/currency/[pair]` — per-currency page: converter, intraday chart, daily
   reference-rate history, buy/sell stats.
 - `/analyst/[pair]` — trend workspace: RSI/MACD/Bollinger/key levels from
