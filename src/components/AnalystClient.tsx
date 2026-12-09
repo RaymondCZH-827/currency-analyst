@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { fmt, fmtPct } from '@/lib/pairs';
+import { boardQuotes, fmt, fmtPct, rateDp } from '@/lib/pairs';
 import { BNM_OPR, policyFor } from '@/lib/policyRates';
 import type { Indicators, Signal, Verdict } from '@/lib/indicators';
 import { buildTemplateNarration } from '@/lib/narrate';
@@ -67,6 +67,7 @@ export default function AnalystClient({
   const diff = pol && pol.ratePct != null ? pol.ratePct - BNM_OPR : null;
   const sig = p.signal;
   const sigSymbol = sig.dir === 'BUY' ? '▲' : sig.dir === 'SELL' ? '▼' : '●';
+  const q = boardQuotes({ code: p.code, label: p.label, spot: p.spot, bid: p.bid, ask: p.ask, chg24: p.chg24, chg7: 0, date: p.date });
   const useClaude = p.code === defaultPair && !!claudeNarration;
   const narration = useClaude
     ? (claudeNarration as string)
@@ -103,14 +104,18 @@ export default function AnalystClient({
         {/* Price + RSI */}
         <div className="rounded-2xl border border-line bg-surface px-5 py-4">
           <div className="text-[11px] font-bold uppercase tracking-[0.08em] text-faint">
-            {p.label} · Spot
+            {p.label} · Mid-rate
           </div>
           <div className="mt-1 font-mono text-[28px] font-bold tabular-nums text-ink">
-            {fmt(p.spot)}
+            {fmt(p.spot, rateDp(p.spot))}
           </div>
           <div className="font-mono text-[13px] font-semibold tabular-nums" style={{ color: p.chg24 >= 0 ? 'var(--up)' : 'var(--down)' }}>
             {fmtPct(p.chg24)}
-            <span className="ml-2 font-normal text-faint">BNM {p.date}</span>
+            <span className="ml-2 font-normal text-faint">Daily {p.date}</span>
+          </div>
+          <div className="mt-2 font-mono text-[12px] tabular-nums text-faint">
+            We buy {fmt(q.buyPerQuote, rateDp(q.buyPerQuote))} · We sell{' '}
+            {fmt(q.sellPerQuote, rateDp(q.sellPerQuote))}
           </div>
           <div className="mt-5">
             <div className="mb-2 flex items-baseline justify-between">
@@ -160,8 +165,8 @@ export default function AnalystClient({
             <p className="mt-1.5 text-[13px] leading-relaxed text-muted">{narration}</p>
           </div>
           <p className="mt-4 border-t border-line pt-3 text-[11px] leading-relaxed text-faint">
-            Composite of RSI, MACD, 50-day trend and Bollinger position on BNM
-            daily closes. Educational simplification, not financial advice.
+            Composite of RSI, MACD, 50-day trend and Bollinger position on
+            daily reference rates. Educational simplification, not financial advice.
           </p>
         </div>
 
@@ -169,7 +174,7 @@ export default function AnalystClient({
         <div className="space-y-4">
           <div className="rounded-2xl border border-line bg-surface px-5 py-4">
             <div className="text-[11px] font-bold uppercase tracking-[0.08em] text-faint">
-              Key levels (30-day, BNM closes)
+              Key levels (30-day, daily rates)
             </div>
             <div className="mt-3 space-y-2 font-mono text-[13px] tabular-nums">
               <div className="flex justify-between">
@@ -177,7 +182,7 @@ export default function AnalystClient({
                 <span className="font-semibold text-down">{fmt(p.ind.resistance30)}</span>
               </div>
               <div className="flex justify-between">
-                <span className="font-sans text-muted">Spot</span>
+                <span className="font-sans text-muted">Mid-rate</span>
                 <span className="font-semibold text-ink">{fmt(p.spot)}</span>
               </div>
               <div className="flex justify-between">
@@ -208,7 +213,7 @@ export default function AnalystClient({
             </div>
             <div className="mt-1 text-[12px] text-faint">{pol?.meetingNote}</div>
             <div className="mt-3 border-t border-line pt-3 font-mono text-[11px] tabular-nums text-faint">
-              Bid {fmt(p.bid)} · Ask {fmt(p.ask)} · {p.source}
+              We buy {fmt(p.bid, rateDp(p.bid))} · We sell {fmt(p.ask, rateDp(p.ask))} · {p.source}
             </div>
           </div>
         </div>

@@ -3,9 +3,10 @@ import Image from 'next/image';
 import MytClock from './MytClock';
 
 const NAV = [
-  { label: 'Markets', href: '/' },
-  { label: 'Analyst', href: '/analyst/USDMYR' },
-  { label: 'Simulator', href: '/simulator' },
+  { label: 'Exchange Board', href: '/' },
+  { label: 'Converter', href: '/#converter' },
+  { label: 'Trends', href: '/analyst/USDMYR' },
+  { label: 'Cost Explorer', href: '/simulator' },
   { label: 'News', href: '/news' },
 ];
 

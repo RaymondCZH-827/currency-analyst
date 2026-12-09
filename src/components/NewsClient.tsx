@@ -157,9 +157,9 @@ export default function NewsClient({
           )}
         </div>
         <p className="mt-3 text-[11px] leading-relaxed text-faint">
-          Release patterns are indicative — confirm dates against official BNM,
-          DOSM and central-bank schedules. BNM publishes exchange rates daily
-          at ~13:00 MYT.
+          Release patterns are indicative — confirm dates against official
+          central-bank and DOSM schedules. Reference exchange rates publish
+          daily at ~13:00 MYT.
         </p>
       </aside>
     </div>

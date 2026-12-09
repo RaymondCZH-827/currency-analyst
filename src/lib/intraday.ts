@@ -2,7 +2,7 @@
 // (server-only, no key). Unofficial endpoint — may rate-limit or change;
 // callers fall back to the illustrative seeded path per timeframe when a
 // fetch fails. Quotes are multiplied by 100 for JPYMYR/THBMYR to match
-// BNM's per-100 convention.
+// the per-100 quoting convention used for JPYMYR/THBMYR.
 
 import { cacheLife, cacheTag } from 'next/cache';
 import { pairByCode } from './pairs';

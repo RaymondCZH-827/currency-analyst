@@ -1,8 +1,9 @@
 'use client';
 
-// Interactive pair chart (line / candles), ported from the approved dummy.
-// The path is a seeded illustrative series anchored to the official BNM spot;
-// timeframe + type switching and hover crosshair/tooltip are fully client-side.
+// Interactive rate-history chart (line / candles), ported from the approved
+// dummy. The path is a seeded illustrative series anchored to the latest
+// daily reference rate (mid-market); timeframe + type switching and hover
+// crosshair/tooltip are fully client-side.
 
 import { useId, useMemo, useState, useSyncExternalStore } from 'react';
 import { seededCandles, TF_POINTS, type Candle } from '@/lib/series';
@@ -137,8 +138,8 @@ export default function PairChart({
         </div>
         <span className="ml-auto hidden text-[12px] text-faint sm:block">
           {usingReal
-            ? 'Intraday via Yahoo Finance · BNM spot in header'
-            : 'Intraday path illustrative · last = BNM spot'}
+            ? 'Intraday via Yahoo Finance · mid-rate in header'
+            : 'Intraday path illustrative · last = mid-rate'}
         </span>
       </div>
 

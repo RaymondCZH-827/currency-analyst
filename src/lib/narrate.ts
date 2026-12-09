@@ -19,7 +19,7 @@ export function buildTemplateNarration(a: NarrationInput): string {
   const parts: string[] = [];
 
   parts.push(
-    `${a.code} is quoted at ${fmt(a.spot)} (${a.chg24 >= 0 ? '+' : '−'}${Math.abs(a.chg24).toFixed(2)}% on the latest BNM publication), and the composite read is ${signal.dir} with ${signal.confidence}% confidence.`,
+    `${a.code} is quoted at ${fmt(a.spot)} (${a.chg24 >= 0 ? '+' : '−'}${Math.abs(a.chg24).toFixed(2)}% on the latest daily publication), and the composite read is ${signal.dir} with ${signal.confidence}% confidence.`,
   );
 
   parts.push(
@@ -57,7 +57,7 @@ export function buildTemplateNarration(a: NarrationInput): string {
 
   const resDist = ((ind.resistance30 / a.spot - 1) * 100).toFixed(2);
   parts.push(
-    `Near-term reference levels from the last 30 BNM closes are support at ${fmt(ind.support30)} and resistance at ${fmt(ind.resistance30)} (${resDist}% above spot).`,
+    `Near-term reference levels from the last 30 daily rates are support at ${fmt(ind.support30)} and resistance at ${fmt(ind.resistance30)} (${resDist}% above spot).`,
   );
 
   if (a.diffPct != null) {

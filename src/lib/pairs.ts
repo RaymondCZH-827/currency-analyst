@@ -40,6 +40,75 @@ export const PAIRS: PairDef[] = [
 export const pairByCode = (code: string) =>
   PAIRS.find((p) => p.code === code.toUpperCase());
 
+// --- Foreign-exchange (money-changer board) helpers ------------------------
+// Rates are quoted as MYR per 1 unit of foreign currency (per 100 for JPY/THB,
+// the BNM convention). From the board's perspective:
+//   bid = "We buy"  foreign currency (you sell foreign, receive MYR at bid)
+//   ask = "We sell" foreign currency (you buy foreign, pay MYR at ask)
+// The inverse quote answers "how much foreign does RM 1 buy?" at the sell rate.
+
+export const CURRENCY_NAMES: Record<string, string> = {
+  MYR: 'Malaysian ringgit',
+  USD: 'US dollar',
+  SGD: 'Singapore dollar',
+  EUR: 'euro',
+  GBP: 'pound sterling',
+  AUD: 'Australian dollar',
+  NZD: 'New Zealand dollar',
+  CNY: 'Chinese yuan',
+  JPY: 'Japanese yen',
+  THB: 'Thai baht',
+};
+
+export const currencyName = (cur: string) =>
+  CURRENCY_NAMES[cur.toUpperCase()] ?? cur.toUpperCase();
+
+/** Foreign currency code of a pair, e.g. 'SGDMYR' -> 'SGD'. */
+export const foreignCodeOf = (code: string) => code.slice(0, 3).toUpperCase();
+
+/** Units of foreign currency in one quoted unit (100 for JPY/THB, else 1). */
+export function quoteUnitsFor(code: string): number {
+  return pairByCode(code)?.per100 ? 100 : 1;
+}
+
+export interface BoardQuotes {
+  units: number; // foreign units per quoted unit (100 for JPY/THB)
+  /** MYR we pay per quoted unit when buying foreign from you (bid). */
+  buyPerQuote: number;
+  /** MYR we charge per quoted unit when selling foreign to you (ask). */
+  sellPerQuote: number;
+  /** Mid-market MYR per quoted unit (spot). */
+  midPerQuote: number;
+  /** Foreign units received per RM 1 at the sell rate (1 MYR -> foreign). */
+  foreignPerRinggit: number;
+  /** MYR received per 1 foreign unit at the buy rate. */
+  ringgitPerForeignUnit: number;
+}
+
+export function boardQuotes(r: Rate): BoardQuotes {
+  const units = quoteUnitsFor(r.code);
+  return {
+    units,
+    buyPerQuote: r.bid,
+    sellPerQuote: r.ask,
+    midPerQuote: r.spot,
+    foreignPerRinggit: units / r.ask,
+    ringgitPerForeignUnit: r.bid / units,
+  };
+}
+
+/** Sensible decimal places for a rate value (inverse quotes can be < 1). */
+export function rateDp(n: number): number {
+  if (!Number.isFinite(n) || n === 0) return 4;
+  const a = Math.abs(n);
+  if (a >= 100) return 2;
+  if (a >= 1) return 4;
+  if (a >= 0.01) return 4;
+  return 6;
+}
+
+export const fmtRate = (n: number) => fmt(n, rateDp(n));
+
 export const fmt = (n: number, dp = 4) =>
   n.toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp });
 

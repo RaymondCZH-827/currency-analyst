@@ -1,6 +1,6 @@
 'use client';
 
-import { fmt, fmtPct, pairByCode, type Rate } from '@/lib/pairs';
+import { boardQuotes, currencyName, foreignCodeOf, fmt, fmtPct, pairByCode, rateDp, type Rate } from '@/lib/pairs';
 import { useUiStore } from '@/lib/store';
 import PairChart from './PairChart';
 
@@ -9,6 +9,8 @@ export default function FeaturedChart({ rates }: { rates: Rate[] }) {
   const setSelected = useUiStore((s) => s.setSelectedPair);
   const def = pairByCode(selected) ?? pairByCode('USDMYR')!;
   const rate = rates.find((r) => r.code === def.code) ?? rates[0];
+  const foreign = foreignCodeOf(rate.code);
+  const q = boardQuotes(rate);
   const up = rate.chg24 >= 0;
 
   return (
@@ -24,7 +26,7 @@ export default function FeaturedChart({ rates }: { rates: Rate[] }) {
                 : 'border-line text-muted hover:border-linestrong hover:text-ink'
             }`}
           >
-            {r.code}
+            {foreignCodeOf(r.code)}
           </button>
         ))}
       </div>
@@ -32,10 +34,10 @@ export default function FeaturedChart({ rates }: { rates: Rate[] }) {
       <div className="mb-4 flex flex-wrap items-end gap-x-5 gap-y-1">
         <div>
           <div className="text-[12px] font-semibold uppercase tracking-[0.08em] text-faint">
-            {rate.label} · Spot
+            {foreign} · {currencyName(foreign)} · mid-rate
           </div>
           <div className="font-mono text-[34px] font-bold leading-tight tabular-nums text-ink">
-            {fmt(rate.spot)}
+            {fmt(rate.spot, rateDp(rate.spot))}
           </div>
         </div>
         <div
@@ -45,8 +47,9 @@ export default function FeaturedChart({ rates }: { rates: Rate[] }) {
           {fmtPct(rate.chg24)}
         </div>
         <div className="pb-1.5 font-mono text-[12px] tabular-nums text-faint">
-          Bid {fmt(rate.bid)} · Ask {fmt(rate.ask)} · Spread {fmt(rate.ask - rate.bid)} ·
-          BNM {rate.date}
+          We buy {fmt(q.buyPerQuote, rateDp(q.buyPerQuote))} · We sell{' '}
+          {fmt(q.sellPerQuote, rateDp(q.sellPerQuote))} MYR{q.units === 100 ? ` per 100 ${foreign}` : ''} ·
+          1 MYR = {fmt(q.foreignPerRinggit, rateDp(q.foreignPerRinggit))} {foreign} · {rate.date}
         </div>
       </div>
 

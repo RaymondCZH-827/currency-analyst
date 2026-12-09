@@ -1,29 +1,47 @@
 # CurrencyAnalyst
 
-MYR exchange-rate dashboard — **Phase 1 (Foundation & Core Data) + Phase 2
-(Analyst, News, P&L Simulator) + Phase 3 (Live RSS News, Real Daily-Close
-Charts) + Phase 4 (Signal Narration, Yahoo Intraday)**.
+MYR exchange-rate board (personal use) — **board & converter + daily
+reference-rate charts + trend workspace + live RSS news**.
 
 ## Stack
 Next.js 16 (App Router) · TypeScript · Tailwind CSS v4 · TanStack Query ·
-Zustand · custom SVG charts (crisp dark theme ported from the approved dummy).
+Zustand · custom SVG charts (crisp dark theme).
 
-## Rate sync (Option 1 — server-side BNM)
+## Rate sync (server-side)
 - `src/lib/bnm.ts` (server-only) downloads Bank Negara Malaysia's public
   daily dataset **EXR00** from `https://data.bnm.gov.my/file/nsdp/EXR00.csv`
   and extracts the latest observation + 1d/7d changes for the 9 tracked MYR
   pairs (USDMYR, SGDMYR, EURMYR, GBPMYR, AUDMYR, NZDMYR, CNYMYR, JPYMYR per-100,
   THBMYR per-100).
-- BNM publishes once daily at ~13:00 MYT. Next.js fetch revalidation (1h)
+- The dataset publishes once daily at ~13:00 MYT. Next.js `use cache` (1h)
   caches the file; `/api/rates` serves CDN-cached JSON to the browser.
-- If BNM is unreachable, the app falls back to the verified 9 Dec 2026
+- If the source is unreachable, the app falls back to the verified 9 Dec 2026
   snapshot in `src/lib/pairs.ts`.
-- The BNM Open API v2 converter needs a token (401 without one). If we adopt
-  it later, the token goes in a server env var (`BNM_API_TOKEN`) — never in
-  client code. No token is needed for the EXR00 sync used here.
-- Intraday chart paths are illustrative and anchored to end at the official
-  BNM spot (BNM publishes one rate per day). Real intraday ticks would need a
-  commercial feed (e.g. Twelve Data) — a later-phase decision.
+- XE's website (`xe.com/currencycharts/`) prohibits scraping; its rates are
+  available only via the licensed XE Currency Data API (key required,
+  `XE_API_KEY` server env var). Wire that into a new `src/lib/xe.ts` if adopted.
+
+## Live spot overlay (free-tier FX API)
+- `src/lib/fx.ts` (server-only) fetches mid-market rates from the free,
+  keyless ExchangeRate-API open endpoint (`open.er-api.com/v6/latest/USD`,
+  refreshed ~daily by the provider), falling back to Frankfurter (ECB
+  reference rates) when needed. If `FX_API_KEY` is set in the server env,
+  the keyed ExchangeRate-API v6 endpoint is used instead.
+- `src/lib/rates.ts` (`getRates()`) merges the overlay onto the BNM payload:
+  **spot** follows the live mid-rate, bid/ask re-derive from each pair's
+  spread, and the daily 24h/7d changes/dates are preserved. Pages and
+  `/api/rates` use `getRates()`; history/trends stay on the BNM daily series
+  (`getPairHistory` in `src/lib/bnm.ts`). When every live source fails, the
+  board silently falls back to daily-only rates (`live: false` in the JSON).
+- API keys live only in server env vars (`FX_API_KEY`); `.env*` is gitignored.
+
+## Buy / sell board
+- Rates are quoted as MYR per 1 foreign unit (per 100 for JPY/THB).
+  **We buy** = bid (you sell foreign, receive MYR);
+  **We sell** = ask (you buy foreign, pay MYR).
+- The inverse column answers "how much foreign per RM 1" at the sell rate.
+- Helpers live in `src/lib/pairs.ts`: `boardQuotes`, `foreignCodeOf`,
+  `currencyName`, `rateDp`/`fmtRate`.
 
 ## Run
 ```bash
@@ -34,48 +52,18 @@ npm start
 ```
 
 ## Routes
-- `/` — ticker tape, KPI cards (USDMYR spot, BNM OPR 3.00%, next-publication
-  countdown), featured pair chart, MYR pairs table, analyst summary, news preview.
-- `/currency/[pair]` — per-pair chart page.
-- `/analyst/[pair]` — indicators, signal, levels, rate differential.
-- `/simulator` — P&L simulation at the BNM spot.
+- `/` — ticker tape (buy/sell), KPI cards, currency converter, exchange-rate
+  board, featured chart, trend summary, news preview.
+- `/currency/[pair]` — per-currency page: converter, intraday chart, daily
+  reference-rate history, buy/sell stats.
+- `/analyst/[pair]` — trend workspace: RSI/MACD/Bollinger/key levels from
+  daily reference rates, rule-based read, policy-rate differential.
+- `/simulator` — exchange cost explorer: amount → foreign received → back to
+  MYR, showing the round-trip spread cost (optional counter fee).
 - `/news` — live central-bank RSS headlines + economic calendar.
-- `/api/rates` — synced BNM rates JSON.
+- `/api/rates` — synced rates JSON.
 
-## Phase 2 (implemented)
-- **Analyst workspace** (`/analyst/[pair]`): RSI(14), MACD(12,26,9), SMA(20/50)
-  and Bollinger(20,2) computed from real BNM daily closes
-  (`src/lib/indicators.ts`, history via `getPairHistory` in `src/lib/bnm.ts`),
-  a transparent rule-based BUY/SELL/HOLD signal with rationale, 30-day
-  support/resistance, and the foreign-vs-BNM policy-rate differential.
-- **News** (`/news`): filterable headlines + recurring-release economic
-  calendar (`src/lib/news.ts`). Headlines are curated samples until a news
-  provider is wired in — keys belong in server env vars only.
-- **P&L simulator** (`/simulator`): ringgit amount × pair × direction with
-  target/stop sliders, reward:risk and a scenario table, anchored to the
-  latest BNM spot.
-
-## Phase 3 (implemented)
-- **Live news** (`/news`): official central-bank RSS — Federal Reserve, ECB,
-  Bank of England, Bank of Japan (`src/lib/newsLive.ts`, server-side, ~15 min
-  cache, no API key). Impact/category classified by keyword heuristics;
-  sentiment intentionally not fabricated. Falls back to curated samples if
-  feeds are unreachable.
-- **Real daily-close chart** on each pair page: up to ~20 months of official
-  BNM closes with range switching and hover values.
-
-## Phase 4 (implemented)
-- **Signal narration**: auto-generated summary paragraph on the analyst page.
-  If `ANTHROPIC_API_KEY` is set in the server environment, Claude
-  (Haiku 4.5) narrates from the indicator payload (`src/lib/narrateServer.ts`,
-  cached hourly); otherwise a labelled deterministic template is used.
-  The key must only ever live in server env vars.
-- **Real intraday chart path** on pair pages via Yahoo Finance's public chart
-  endpoint (`src/lib/intraday.ts`, ~5 min cache), labelled in the UI, with
-  automatic fallback to the illustrative anchored path per timeframe. BNM
-  official spots and daily closes remain the source of truth.
-
-## Later (needs provider credentials from you)
-A licensed intraday feed (Twelve Data etc.) replacing the unofficial Yahoo
-endpoint.
-# currency-analyst
+## Notes
+- Intraday chart paths are illustrative and anchored to end at the latest
+  mid-rate (the reference source publishes one rate per day). Real intraday
+  ticks would need a licensed feed.

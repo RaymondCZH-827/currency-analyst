@@ -1,16 +1,28 @@
 import { Suspense } from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { getBNMRates, getPairHistory } from '@/lib/bnm';
+import { getPairHistory } from '@/lib/bnm';
+import { getRates } from '@/lib/rates';
 import { getIntradaySeries } from '@/lib/intraday';
-import { PAIRS, fmt, fmtPct, pairByCode } from '@/lib/pairs';
+import {
+  PAIRS,
+  boardQuotes,
+  currencyName,
+  foreignCodeOf,
+  fmt,
+  fmtPct,
+  pairByCode,
+  rateDp,
+} from '@/lib/pairs';
+import CurrencyConverter from '@/components/CurrencyConverter';
 import PairChart from '@/components/PairChart';
 import DailyCloseChart from '@/components/DailyCloseChart';
 
 // No generateStaticParams on purpose (see analyst/[pair]/page.tsx): it made
-// the build prerender every pair, executing the BNM + Yahoo `use cache`
-// fetches at build time. Awaiting `params` inside <Suspense> gates those
-// fetches behind the request instead; the build ships only the shell.
+// the build prerender every pair, executing the daily-rate + Yahoo
+// `use cache` fetches at build time. Awaiting `params` inside <Suspense>
+// gates those fetches behind the request instead; the build ships only the
+// shell.
 
 export default function PairPage({
   params,
@@ -21,7 +33,7 @@ export default function PairPage({
     <Suspense
       fallback={
         <main className="mx-auto max-w-[1240px] px-4 pb-16 pt-8 sm:px-6">
-          <div className="py-16 text-center text-faint">Loading pair…</div>
+          <div className="py-16 text-center text-faint">Loading currency…</div>
         </main>
       }
     >
@@ -40,39 +52,41 @@ async function PairContent({
   if (!def) notFound();
 
   const [data, hist, intraday] = await Promise.all([
-    getBNMRates(),
+    getRates(),
     getPairHistory(def.code),
     getIntradaySeries(def.code),
   ]);
   const rate = data.rates.find((r) => r.code === def.code);
   if (!rate) notFound();
 
+  const foreign = foreignCodeOf(rate.code);
+  const q = boardQuotes(rate);
   const up = rate.chg24 >= 0;
   const stats: [string, string][] = [
-    ['Bid', fmt(rate.bid)],
-    ['Ask', fmt(rate.ask)],
-    ['Spread', fmt(rate.ask - rate.bid)],
+    ['We buy (MYR)', fmt(q.buyPerQuote, rateDp(q.buyPerQuote))],
+    ['We sell (MYR)', fmt(q.sellPerQuote, rateDp(q.sellPerQuote))],
+    ['Per RM 1', `${fmt(q.foreignPerRinggit, rateDp(q.foreignPerRinggit))} ${foreign}`],
+    ['1 ' + foreign + ' = MYR', fmt(q.ringgitPerForeignUnit, rateDp(q.ringgitPerForeignUnit))],
     ['24h change', fmtPct(rate.chg24)],
     ['7d change', fmtPct(rate.chg7)],
-    ['BNM date', rate.date],
   ];
 
   return (
     <main className="mx-auto max-w-[1240px] px-4 pb-16 pt-8 sm:px-6">
       <Link
-        href="/#markets"
+        href="/#board"
         className="text-[13px] font-semibold text-muted transition hover:text-ink"
       >
-        ← All MYR pairs
+        ← Exchange rate board
       </Link>
 
       <div className="mt-4 flex flex-wrap items-end gap-x-6 gap-y-2">
         <div>
           <div className="text-[12px] font-semibold uppercase tracking-[0.08em] text-faint">
-            {rate.label} · Spot
+            {foreign} · {currencyName(foreign)} · Mid-rate (MYR{q.units === 100 ? ` per 100 ${foreign}` : ''})
           </div>
           <h1 className="font-mono text-[40px] font-bold leading-tight tabular-nums text-ink">
-            {fmt(rate.spot)}
+            {fmt(rate.spot, rateDp(rate.spot))}
           </h1>
         </div>
         <div
@@ -82,6 +96,14 @@ async function PairContent({
           {fmtPct(rate.chg24)}
           <span className="text-faint"> (24h)</span>
         </div>
+        <div className="pb-2 font-mono text-[13px] tabular-nums text-faint">
+          We buy {fmt(q.buyPerQuote, rateDp(q.buyPerQuote))} · We sell{' '}
+          {fmt(q.sellPerQuote, rateDp(q.sellPerQuote))}
+        </div>
+      </div>
+
+      <div className="mt-6">
+        <CurrencyConverter rates={data.rates} />
       </div>
 
       <div className="mt-6 rounded-2xl border border-line bg-surface px-4 py-5 sm:px-6">
@@ -89,10 +111,10 @@ async function PairContent({
       </div>
 
       <section className="mt-8">
-        <h2 className="text-[18px] font-bold tracking-tight text-ink">BNM daily closes</h2>
+        <h2 className="text-[18px] font-bold tracking-tight text-ink">Daily reference rates</h2>
         <p className="mb-4 mt-1 text-[13px] text-muted">
-          Official published rates ({hist.source}) — the same series behind the
-          analyst indicators.
+          Published daily rates ({hist.source}) — the same series behind the
+          trend indicators.
         </p>
         <div className="rounded-2xl border border-line bg-surface px-4 py-5 sm:px-6">
           <DailyCloseChart points={hist.points} />
@@ -123,19 +145,21 @@ async function PairContent({
                 : 'border-line text-muted hover:border-linestrong hover:text-ink'
             }`}
           >
-            {p.code}
+            {foreignCodeOf(p.code)}
           </Link>
         ))}
       </div>
 
       <p className="mt-8 max-w-[760px] text-[12px] leading-relaxed text-faint">
-        Spot synced from {data.source} ({rate.date}). The top chart shows Yahoo
-        Finance intraday data when available (unofficial endpoint; its timing and
-        source differ from BNM, so its last print may differ slightly from the
-        official spot above) and falls back to an illustrative path anchored at
-        the BNM spot when unavailable. Bank Negara Malaysia itself publishes one
-        rate per pair per day (~13:00 MYT) — see the official daily-close chart
-        below. Not financial advice.
+        Reference source: {data.source} ({rate.date}).
+        {data.live ? ` Board spot above is the live mid-rate (${data.liveSource}, ${data.liveAsOf}).` : ''} The top chart shows Yahoo
+        Finance intraday data when available (unofficial endpoint; its timing
+        and source differ from the daily reference rate, so its last print may
+        differ slightly from the mid-rate above) and falls back to an
+        illustrative path anchored at the mid-rate when unavailable. The
+        reference source publishes one rate per currency per day (~13:00 MYT) —
+        see the daily-rate chart below. “We buy” / “We sell” apply the board
+        spread to the mid-rate. Indicative only, not financial advice.
       </p>
     </main>
   );

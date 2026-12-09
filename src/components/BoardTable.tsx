@@ -2,7 +2,16 @@
 
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import { fmt, fmtPct, pairByCode, type Rate } from '@/lib/pairs';
+import {
+  boardQuotes,
+  currencyName,
+  foreignCodeOf,
+  fmt,
+  fmtPct,
+  pairByCode,
+  rateDp,
+  type Rate,
+} from '@/lib/pairs';
 import { seededCandles } from '@/lib/series';
 import { useUiStore } from '@/lib/store';
 
@@ -39,7 +48,12 @@ function Sparkline({ seed, spot, up }: { seed: number; spot: number; up: boolean
 const th = 'px-4 py-3 text-left text-[11px] font-bold uppercase tracking-[0.08em] text-faint';
 const td = 'px-4 py-3.5 font-mono text-[13px] tabular-nums text-ink';
 
-export default function PairsTable({ initial }: { initial: RatesResponse }) {
+/**
+ * Money-changer rate board. "We buy" is the rate the board pays you for
+ * foreign currency (you sell foreign); "We sell" is what you pay to buy
+ * foreign. The inverse column answers "how much foreign per RM 1".
+ */
+export default function BoardTable({ initial }: { initial: RatesResponse }) {
   const selected = useUiStore((s) => s.selectedPair);
   const setSelected = useUiStore((s) => s.setSelectedPair);
 
@@ -62,22 +76,22 @@ export default function PairsTable({ initial }: { initial: RatesResponse }) {
       <table className="w-full border-collapse">
         <thead>
           <tr className="border-b border-line">
-            <th className={th}>Pair</th>
-            <th className={th}>Last</th>
-            <th className={th}>Bid</th>
-            <th className={th}>Ask</th>
-            <th className={th}>24h %</th>
-            <th className={th}>7d %</th>
+            <th className={th}>Currency</th>
+            <th className={th}>We buy (MYR)</th>
+            <th className={th}>We sell (MYR)</th>
+            <th className={th}>Per RM 1</th>
+            <th className={th}>24h</th>
+            <th className={th}>7d</th>
             <th className={th}>Trend</th>
-            <th className={th}>High</th>
-            <th className={th}>Low</th>
             <th className={th}></th>
           </tr>
         </thead>
         <tbody>
           {data.rates.map((r) => {
-            const def = pairByCode(r.code)!;
+            const foreign = foreignCodeOf(r.code);
+            const q = boardQuotes(r);
             const active = r.code === selected;
+            const per100 = q.units === 100;
             return (
               <tr
                 key={r.code}
@@ -87,16 +101,26 @@ export default function PairsTable({ initial }: { initial: RatesResponse }) {
                 }`}
               >
                 <td className={`${td} font-sans font-bold`}>
-                  {r.label}
+                  {foreign}
+                  <span className="ml-2 font-normal text-faint">
+                    {currencyName(foreign)}
+                    {per100 ? ' (per 100)' : ''}
+                  </span>
                   {active && (
                     <span className="ml-2 rounded-full bg-highlightbg px-2 py-0.5 text-[10px] font-bold text-highlightink">
                       CHART
                     </span>
                   )}
                 </td>
-                <td className={td}>{fmt(r.spot)}</td>
-                <td className={`${td} text-muted`}>{fmt(r.bid)}</td>
-                <td className={`${td} text-muted`}>{fmt(r.ask)}</td>
+                <td className={td}>
+                  {fmt(q.buyPerQuote, rateDp(q.buyPerQuote))}
+                </td>
+                <td className={td}>
+                  {fmt(q.sellPerQuote, rateDp(q.sellPerQuote))}
+                </td>
+                <td className={`${td} text-muted`}>
+                  {fmt(q.foreignPerRinggit, rateDp(q.foreignPerRinggit))} {foreign}
+                </td>
                 <td className={td} style={{ color: r.chg24 >= 0 ? 'var(--up)' : 'var(--down)' }}>
                   {fmtPct(r.chg24)}
                 </td>
@@ -104,17 +128,15 @@ export default function PairsTable({ initial }: { initial: RatesResponse }) {
                   {fmtPct(r.chg7)}
                 </td>
                 <td className={td}>
-                  <Sparkline seed={def.seed} spot={r.spot} up={r.chg24 >= 0} />
+                  <Sparkline seed={pairByCode(r.code)!.seed} spot={r.spot} up={r.chg24 >= 0} />
                 </td>
-                <td className={`${td} text-muted`}>{fmt(r.spot * 1.008)}</td>
-                <td className={`${td} text-muted`}>{fmt(r.spot * 0.991)}</td>
                 <td className={td}>
                   <Link
                     href={`/currency/${r.code}`}
                     onClick={(e) => e.stopPropagation()}
                     className="whitespace-nowrap rounded-full border border-line px-3 py-1 font-sans text-[12px] font-semibold text-muted transition hover:border-linestrong hover:text-ink"
                   >
-                    Chart page
+                    Details
                   </Link>
                 </td>
               </tr>
@@ -123,8 +145,10 @@ export default function PairsTable({ initial }: { initial: RatesResponse }) {
         </tbody>
       </table>
       <div className="border-t border-line px-4 py-2.5 text-[11px] text-faint">
-        Spot = Bank Negara Malaysia daily publication ({data.asOf}). Bid/Ask indicative
-        around spot. High/Low and trend are illustrative intraday colours, not official prints.
+        Buy/sell rates are based on the Bank Negara Malaysia daily publication
+        ({data.asOf}); the buy–sell spread shown is indicative. JPY and THB are
+        quoted per 100 units, following BNM convention. Trend sparkline is
+        illustrative intraday colour, not an official intraday print.
       </div>
     </div>
   );

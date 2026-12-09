@@ -1,4 +1,4 @@
-// Technical indicators computed from BNM daily closes (pure functions).
+// Trend indicators computed from daily reference rates (pure functions).
 // RSI(14) Wilder, MACD(12,26,9), SMA(20/50), Bollinger(20,2), plus a
 // transparent rule-based composite signal. Educational simplification —
 // not financial advice.
@@ -116,7 +116,7 @@ export function signalFromIndicators(ind: Indicators, spot: number, code: string
   return {
     dir,
     confidence,
-    rationale: [`Composite for ${code} from BNM daily closes:`, ...why],
+    rationale: [`Composite for ${code} from daily reference rates:`, ...why],
     score,
   };
 }

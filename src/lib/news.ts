@@ -75,7 +75,7 @@ export function buildCalendar(nowMs: number): CalEvent[] {
   const events: CalEvent[] = [];
   const MYT = 8 * 3600e3;
 
-  // BNM daily publication: next 13:00 MYT.
+  // Daily reference-rate publication: next 13:00 MYT.
   {
     const d = new Date(nowMs + MYT);
     const t = new Date(d);
@@ -83,8 +83,8 @@ export function buildCalendar(nowMs: number): CalEvent[] {
     if (t.getTime() <= d.getTime()) t.setUTCDate(t.getUTCDate() + 1);
     events.push({
       when: '13:00 MYT',
-      title: 'BNM daily exchange-rate publication',
-      detail: 'All MYR pairs refresh · EXR00',
+      title: 'Daily exchange-rate publication',
+      detail: 'All MYR rates refresh',
       impact: 'med',
       sortKey: t.getTime() - MYT,
     });

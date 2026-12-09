@@ -31,8 +31,9 @@ async function NewsContent() {
   return (
     <>
       <p className="mb-6 mt-1 max-w-[640px] text-[14px] text-muted">
-        Macroeconomic developments that move the ringgit — central-bank decisions
-        and data releases first, filtered by currency and theme.
+        Macroeconomic developments that move exchange rates against the
+        ringgit — central-bank decisions and data releases first, filtered by
+        currency and theme.
         {live && (
           <span className="ml-2 inline-flex items-center gap-1.5 align-middle">
             <span className="live-dot h-1.5 w-1.5 rounded-full bg-up" />

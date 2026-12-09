@@ -1,7 +1,7 @@
 'use client';
 
-// Real BNM daily-close chart (official published rates, not illustrative).
-// Range buttons slice the synced history; hover shows date/close/day change.
+// Daily reference-rate chart (published daily rates, not illustrative).
+// Range buttons slice the synced history; hover shows date/rate/day change.
 
 import { useId, useMemo, useState } from 'react';
 import { fmt } from '@/lib/pairs';
@@ -83,7 +83,7 @@ export default function DailyCloseChart({ points }: { points: HistoryPoint[] }) 
           ))}
         </div>
         <span className="ml-auto hidden text-[12px] text-faint sm:block">
-          {data.length} official closes · {data[0].date} → {last.date}
+          {data.length} daily rates · {data[0].date} → {last.date}
         </span>
       </div>
 
@@ -96,7 +96,7 @@ export default function DailyCloseChart({ points }: { points: HistoryPoint[] }) 
           onMouseMove={onMove}
           onMouseLeave={() => setHover(null)}
           role="img"
-          aria-label="BNM daily closing rates chart"
+          aria-label="Daily exchange-rate chart"
         >
           <defs>
             <linearGradient
@@ -173,7 +173,7 @@ export default function DailyCloseChart({ points }: { points: HistoryPoint[] }) 
           >
             <div className="font-mono text-[11px] text-faint">{hp.date}</div>
             <div className="font-mono text-[12px] tabular-nums text-ink">
-              Close {fmt(hp.close)}{' '}
+              Rate {fmt(hp.close)}{' '}
               <span style={{ color: hpChg >= 0 ? 'var(--up)' : 'var(--down)' }}>
                 {hpChg >= 0 ? '+' : '−'}{Math.abs(hpChg).toFixed(2)}%
               </span>

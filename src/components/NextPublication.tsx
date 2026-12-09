@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 
-/** Countdown to the next BNM daily publication (~13:00 MYT). */
+/** Countdown to the next daily rate publication (~13:00 MYT). */
 export default function NextPublication() {
   const [label, setLabel] = useState('—');
 

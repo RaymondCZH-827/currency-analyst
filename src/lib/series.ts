@@ -1,9 +1,9 @@
 // Deterministic illustrative intraday series generator (client-safe).
 //
-// BNM publishes one rate per day, so there is no official intraday path to
-// chart. For dashboard visualisation we generate a stable, seeded OHLC path
-// anchored to end exactly at the official BNM spot. The UI labels this as
-// illustrative; a commercial intraday feed can replace it in a later phase.
+// The reference source publishes one rate per day, so there is no official
+// intraday path to chart. For dashboard visualisation we generate a stable,
+// seeded OHLC path anchored to end exactly at the latest mid-rate. The UI
+// labels this as illustrative; a licensed intraday feed can replace it later.
 
 export interface Candle {
   o: number;
@@ -36,7 +36,7 @@ export function seededCandles(seed: number, spot: number, points: number): Candl
     out.push({ o: open, h: high, l: low, c: close });
     prev = close;
   }
-  // Rescale so the final close lands exactly on the official BNM spot.
+  // Rescale so the final close lands exactly on the latest mid-rate.
   const ratio = spot / out[out.length - 1].c;
   return out.map((c) => ({ o: c.o * ratio, h: c.h * ratio, l: c.l * ratio, c: c.c * ratio }));
 }

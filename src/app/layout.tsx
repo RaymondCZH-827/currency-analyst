@@ -17,9 +17,9 @@ const plexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'CurrencyAnalyst — MYR exchange rates, charts & analysis',
+  title: 'CurrencyAnalyst — MYR exchange board, converter & trends',
   description:
-    'Malaysian ringgit exchange rates synced from Bank Negara Malaysia, with interactive pair charts, the BNM OPR, and a market summary table.',
+    'Malaysian ringgit buy/sell exchange-rate board with a MYR converter, daily reference-rate charts and trend indicators.',
 };
 
 export default function RootLayout({
